@@ -20,4 +20,3 @@
         (recur (rest new-buffer) (first new-buffer))
         nil))))
 
-

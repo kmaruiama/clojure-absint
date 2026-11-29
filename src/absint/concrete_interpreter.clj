@@ -135,8 +135,8 @@
 
 (defn interpret-instance-call
   "INTEROP: interprets an instance call.
-   throws when the instance and the class are mismatched
-   and waits until the interop is resolved before evaluating the args"
+  Throws when the instance and the class are mismatched
+  and waits until the interop is resolved before evaluating the args"
   [node-map node context]
   (let [c (:class node)
         method (:method node)
@@ -186,8 +186,8 @@
     (Reflector/getInstanceField instance (str field))))
 
 (defn interpret-method-value
-  "Does not return values per-se, but partially applied Reflector methods
-   valid only for clojure >= 1.12.0"
+  "Does not return values per se, but partially applied Reflector methods,
+  valid only for Clojure >= 1.12.0"
   [node]
   (let [c (:class node)
         method (:method node)
@@ -395,7 +395,7 @@
 ; will be dispatched matters, and I cannot do a workaround in the abstract
 ; version
 (defn interpret
-  "Recurs over the s-expr tree starting by the root node"
+  "Recurs over the s-expr tree starting from the root node"
   [node-map node context]
   (let [op (:op node)]
     (case op

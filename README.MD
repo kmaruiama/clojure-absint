@@ -11,12 +11,13 @@ that this may not be the exact final taxonomy used);
 - flagging predicate application over lazy-seqs.
 
 Documentation will be provided in the future, for now the project supports 
-concretely interpreting single s-expressions. 
+concretely interpreting single s-expressions and abstractly interpreting some
+s-exprs (see tests). 
 
 LLM DISCLAIMER:
-- All code is human-written unless explicitly specified in the docstrings
-(search by using CTRL + F + "@llm"). Namespaces flagged with @llm are 
-100% LLM-written unless explicitly specified with @person;
+- All code and documentation is human-written unless explicitly specified in
+the docstrings (search by using CTRL + F + "@llm"). Namespaces flagged with @llm
+are 100% LLM-written unless explicitly specified with @person;
 - LLMs are used to research Clojure's internal evaluation processes, together
 with first-hand documentation (which will be referenced in the future);
 - LLMs are used to fix grammatical mistakes;

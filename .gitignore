@@ -15,3 +15,5 @@ pom.xml.asc
 .idea/
 *.iml
 .clj-kondo/.cache/
+/notes/
+.clj-kondo/imports/

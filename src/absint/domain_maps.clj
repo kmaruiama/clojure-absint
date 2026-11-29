@@ -36,7 +36,7 @@
    :static-call [:class :method :args],
    :instance-call [:instance :method :args :class],
    :static-field [:class :field],
-   :instance-field [:instance :field],
+   :instance-field [:instance :field :class],
    :new [:class :args],
    :instance? [:class :target],
    :method-value [:class :method :kind],
@@ -50,8 +50,8 @@
 (def always-present [:op :id :parent :my-role :my-position :children])
 
 (def vector-roles
-  "slots of the ast that are not single items
-   ex: the binding vector of a let function:
-   (let [a 1 b 2 c 3]...)"
+  "Slots of the AST that are not single items,
+  e.g. the binding vector of a let form:
+  (let [a 1 b 2 c 3]...)"
   #{:args :bindings :catches :exprs :items :keys :methods :params :statements
     :tests :thens :vals})

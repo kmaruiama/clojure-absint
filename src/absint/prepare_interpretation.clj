@@ -5,10 +5,10 @@
   (:import (java.util UUID)))
 
 (defn positioned-children
-  "takes a node and returns its children, with the extra
-   search fields added. For children that are inside a vector
-   also adds a position.
-   ex: :then inside :if => single node => no position
+  "Takes a node and returns its children, with the extra
+  search fields added. For children that are inside a vector,
+  also adds a position.
+  e.g. :then inside :if => single node => no position
        :bindings inside let => multi node => position"
   [node]
   (mapcat (fn [[role children]]
@@ -33,8 +33,8 @@
       (apply dissoc n (:children node)))))
 
 (defn clean-up-tree
-  "takes the root node of the s-expression, and performs a BFS
-   over the tree selecting the useful parameters of each node"
+  "Takes the root node of the s-expression and performs a BFS
+  over the tree, selecting the useful parameters of each node"
   [root]
   (loop [current root
          cleaning-queue []
@@ -49,11 +49,11 @@
 
 (defn form-to-cleansed-list
   "Transforms a form into a flat vector of maps.
-   to change the parameters of what will be filtered for each
-   AST node, add or remove items in absint.domain-maps/ast-fields.
-   the returned vector of maps is flattened, and the parent-child
-   relationships between nodes are represented by keys in those
-   maps"
+  To change the parameters of what will be filtered for each
+  AST node, add or remove items in absint.domain-maps/ast-fields.
+  The returned vector of maps is flattened, and the parent-child
+  relationships between nodes are represented by keys in those
+  maps"
   [code]
   (->> [code]
        (mapv ana/analyze)
@@ -63,9 +63,9 @@
 
 (defn index-by-parent-and-role
   "Builds the map used by the interpreter to discover children by
-   their parent, keys by both role and father, and in case of
-   multiple children under the same role (bindings, for instance)
-   sorts by position in the vector"
+  their parent, keyed by both role and father, and in case of
+  multiple children under the same role (bindings, for instance),
+  sorts by position in the vector"
   [nodes]
   (let [unsorted (group-by (juxt :parent :my-role) nodes)
         sorted (update-vals unsorted #(sort-by :my-position %))]
