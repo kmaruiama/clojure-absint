@@ -2,8 +2,6 @@
   "Registry of Java methods and Clojure functions over the nil abstract domain"
   (:require [absint.nil.shared :as sh]))
 
-(def global-hits (atom []))
-
 (def abstract-environment
   " @llm
    the entries of each clojure.core function / arbitrarily chosen java
@@ -12,10 +10,10 @@
    I will manually check these in the future, and flag the ones are still
    unverified"
   {:clojure.lang.Util/equiv
-     {:hard #{}, :soft #{}, :neutral :all, :returns sh/absint-not-nil},
+     {:hard #{}, :soft #{}, :neutral #{{:from 0}}, :returns sh/absint-not-nil},
 
    :clojure.lang.Util/identical
-     {:hard #{}, :soft #{}, :neutral :all, :returns sh/absint-not-nil},
+     {:hard #{}, :soft #{}, :neutral #{{:from 0}}, :returns sh/absint-not-nil},
 
    :clojure.lang.RT/get
      {:hard #{}, :soft #{0}, :neutral #{1 2}, :returns sh/top},
@@ -24,68 +22,68 @@
      {:hard #{}, :soft #{0}, :neutral #{}, :returns sh/absint-not-nil},
 
    :clojure.lang.Numbers/inc
-     {:hard :all, :soft #{}, :neutral #{}, :returns sh/absint-not-nil},
+     {:hard #{{:from 0}}, :soft #{}, :neutral #{}, :returns sh/absint-not-nil},
 
    :clojure.lang.Numbers/dec
-     {:hard :all, :soft #{}, :neutral #{}, :returns sh/absint-not-nil},
+     {:hard #{{:from 0}}, :soft #{}, :neutral #{}, :returns sh/absint-not-nil},
 
    :clojure.lang.Numbers/add
-     {:hard :all, :soft #{}, :neutral #{}, :returns sh/absint-not-nil},
+     {:hard #{{:from 0}}, :soft #{}, :neutral #{}, :returns sh/absint-not-nil},
 
    :clojure.lang.Numbers/minus
-     {:hard :all, :soft #{}, :neutral #{}, :returns sh/absint-not-nil},
+     {:hard #{{:from 0}}, :soft #{}, :neutral #{}, :returns sh/absint-not-nil},
 
    :clojure.lang.Numbers/multiply
-     {:hard :all, :soft #{}, :neutral #{}, :returns sh/absint-not-nil},
+     {:hard #{{:from 0}}, :soft #{}, :neutral #{}, :returns sh/absint-not-nil},
 
    :clojure.lang.Numbers/divide
-     {:hard :all, :soft #{}, :neutral #{}, :returns sh/absint-not-nil},
+     {:hard #{{:from 0}}, :soft #{}, :neutral #{}, :returns sh/absint-not-nil},
 
    :clojure.lang.Numbers/unchecked_inc
-     {:hard :all, :soft #{}, :neutral #{}, :returns sh/absint-not-nil},
+     {:hard #{{:from 0}}, :soft #{}, :neutral #{}, :returns sh/absint-not-nil},
 
    :clojure.lang.Numbers/unchecked_dec
-     {:hard :all, :soft #{}, :neutral #{}, :returns sh/absint-not-nil},
+     {:hard #{{:from 0}}, :soft #{}, :neutral #{}, :returns sh/absint-not-nil},
 
    :clojure.lang.Numbers/unchecked_add
-     {:hard :all, :soft #{}, :neutral #{}, :returns sh/absint-not-nil},
+     {:hard #{{:from 0}}, :soft #{}, :neutral #{}, :returns sh/absint-not-nil},
 
    :clojure.lang.Numbers/unchecked_minus
-     {:hard :all, :soft #{}, :neutral #{}, :returns sh/absint-not-nil},
+     {:hard #{{:from 0}}, :soft #{}, :neutral #{}, :returns sh/absint-not-nil},
 
    :clojure.lang.Numbers/unchecked_multiply
-     {:hard :all, :soft #{}, :neutral #{}, :returns sh/absint-not-nil},
+     {:hard #{{:from 0}}, :soft #{}, :neutral #{}, :returns sh/absint-not-nil},
 
    :clojure.lang.Numbers/lt
-     {:hard :all, :soft #{}, :neutral #{}, :returns sh/absint-not-nil},
+     {:hard #{{:from 0}}, :soft #{}, :neutral #{}, :returns sh/absint-not-nil},
 
    :clojure.lang.Numbers/gt
-     {:hard :all, :soft #{}, :neutral #{}, :returns sh/absint-not-nil},
+     {:hard #{{:from 0}}, :soft #{}, :neutral #{}, :returns sh/absint-not-nil},
 
    :clojure.lang.Numbers/lte
-     {:hard :all, :soft #{}, :neutral #{}, :returns sh/absint-not-nil},
+     {:hard #{{:from 0}}, :soft #{}, :neutral #{}, :returns sh/absint-not-nil},
 
    :clojure.lang.Numbers/gte
-     {:hard :all, :soft #{}, :neutral #{}, :returns sh/absint-not-nil},
+     {:hard #{{:from 0}}, :soft #{}, :neutral #{}, :returns sh/absint-not-nil},
 
    :clojure.lang.Numbers/equiv
-     {:hard :all, :soft #{}, :neutral #{}, :returns sh/absint-not-nil},
+     {:hard #{{:from 0}}, :soft #{}, :neutral #{}, :returns sh/absint-not-nil},
 
    :clojure.lang.Numbers/isZero
-     {:hard :all, :soft #{}, :neutral #{}, :returns sh/absint-not-nil},
+     {:hard #{{:from 0}}, :soft #{}, :neutral #{}, :returns sh/absint-not-nil},
 
    :clojure.lang.Numbers/isPos
-     {:hard :all, :soft #{}, :neutral #{}, :returns sh/absint-not-nil},
+     {:hard #{{:from 0}}, :soft #{}, :neutral #{}, :returns sh/absint-not-nil},
 
    :clojure.lang.Numbers/isNeg
-     {:hard :all, :soft #{}, :neutral #{}, :returns sh/absint-not-nil},
+     {:hard #{{:from 0}}, :soft #{}, :neutral #{}, :returns sh/absint-not-nil},
 
    ; clojure
    :clojure.core/str
-     {:hard #{}, :soft :all, :neutral #{}, :returns sh/absint-not-nil},
+     {:hard #{}, :soft #{{:from 0}}, :neutral #{}, :returns sh/absint-not-nil},
 
    :clojure.core/=
-     {:hard #{}, :soft #{}, :neutral :all, :returns sh/absint-not-nil},
+     {:hard #{}, :soft #{}, :neutral #{{:from 0}}, :returns sh/absint-not-nil},
 
    :clojure.core/assoc
      {:hard #{}, :soft #{0}, :neutral #{{:from 1}}, :returns sh/absint-not-nil},
@@ -100,13 +98,13 @@
 
    :clojure.core/merge
      {:hard #{},
-      :soft :all,
+      :soft #{{:from 0}},
       :neutral #{},
       :returns sh/top,
       :arities {1 {:soft #{}, :neutral #{0}, :returns {:same-as 0}}}},
 
    :clojure.core/into {:hard #{},
-                       :soft :all,
+                       :soft #{{:from 0}},
                        :neutral #{},
                        :returns {:when {0 :nil}, :then :top, :else :not-nil},
                        :arities
@@ -129,7 +127,7 @@
 
    :clojure.core/+ {:hard #{},
                     :soft #{},
-                    :neutral :all,
+                    :neutral #{{:from 0}},
                     :returns sh/absint-not-nil,
                     :arities {1 {:returns {:same-as 0}}}},
 
@@ -144,6 +142,7 @@
    :clojure.core/empty?
      {:hard #{}, :soft #{0}, :neutral #{}, :returns sh/absint-not-nil},
 
+   ; todo: fix the wrong format the llm provided
    :clojure.core/dissoc
      {:hard #{},
       :soft #{0},
@@ -162,10 +161,10 @@
    :clojure.core/vals {:hard #{}, :soft #{0}, :neutral #{}, :returns sh/top},
 
    :clojure.core/println
-     {:hard #{}, :soft #{}, :neutral :all, :returns sh/absint-nil},
+     {:hard #{}, :soft #{}, :neutral #{{:from 0}}, :returns sh/absint-nil},
 
    :clojure.core/select-keys
-     {:hard #{}, :soft :all, :neutral #{}, :returns sh/absint-not-nil},
+     {:hard #{}, :soft #{{:from 0}}, :neutral #{}, :returns sh/absint-not-nil},
 
    :clojure.core/contains?
      {:hard #{}, :soft #{0}, :neutral #{1}, :returns sh/absint-not-nil},
@@ -179,45 +178,39 @@
    :clojure.core/ex-info
      {:hard #{}, :soft #{1}, :neutral #{0 2}, :returns sh/absint-not-nil}})
 
-(defn filter-victims
-  [i-args rule]
-  (let [from-key (first (filter map? rule))
-        final-victims (if (nil? from-key)
-                        rule
-                        (into rule
-                              (range (get from-key :from) (count i-args))))]
-    (filter #(contains? final-victims (key %)) i-args)))
+; we could just transform from and last in plain numbers based on (count args)
+(defn filter-for
+  "Compose the args we're interested in based on the rule vector"
+  [rules args]
+  (let [args-length (count args)
+        indexed-args (vec (map-indexed vector args))
+        last-arg (when (contains? rules :last)
+                   (filterv #(= (nth % 0) (- args-length 1)) indexed-args))
+        from (when-let [n (some #(:from %) rules)]
+               (filterv #(> (nth % 0) n) indexed-args))
+        numbers (filterv #(contains? rules (nth % 0)) indexed-args)]
+    (vec (distinct (concat from last-arg numbers)))))
 
-(defn indexed-vector
-  [v]
-  (reduce-kv (fn [init index value] (assoc init index value)) {} v))
 
-(defn resolve-hard!
-  "Resolves and statefully updates the hit atom
-  based on the keywords and positions of the map"
-  [rule args where expected-result]
-  (let [i-args (indexed-vector args)
-        victims (cond (= rule :all) i-args
-                      (set? rule) (filter-victims i-args rule))
-        hard-hits (filter #(sh/absint-nil? (val %)) victims)]
-    (if (empty? hard-hits)
-      expected-result
-      (do (doseq [[k _] hard-hits]
-            (swap! global-hits conj {:type :hard, :where where, :position k}))
-          sh/bottom))))
-
-(defn resolve-soft!
-  [rule args where]
-  (let [i-args (indexed-vector args)
-        victims (cond (= rule :all) i-args
-                      (set? rule) (filter-victims i-args rule))
-        hits (filter #(sh/absint-nil? (val %)) victims)]
-    (doseq [[k v] hits]
-      (swap! global-hits conj {:type :soft, :where where, :position k}))))
-
-(defn look-up
-  [class method args]
-  (let [key (keyword (str (.getName class) "/" method))
-        entry (get abstract-environment key)]
-    (resolve-soft! (:soft entry) args key)
-    (resolve-hard! (:hard entry) args key (:returns entry sh/top))))
+(defn make-look-up
+  "Returns a closure over the var provided by the user and the atom he wants
+  to push the scan to"
+  [var violations-atom]
+  (fn [args]
+    (let [k (keyword (symbol var))
+          rules (get abstract-environment k)
+          args-hard (filter-for (:hard rules) args)
+          args-soft (filter-for (:soft rules) args)
+          confirmed-hard (filterv #(= sh/absint-nil (second %)) args-hard)
+          maybe-hard (filterv #(= sh/top (second %)) args-hard)
+          confirmed-soft (filterv #(= sh/absint-nil (second %)) args-soft)]
+      (doseq [v confirmed-soft]
+        (swap! violations-atom conj {:type :nil-punning :where k :position (first v)}))
+      (doseq [v maybe-hard]
+        (swap! violations-atom conj {:type :hard/maybe :where k :position (first v)}))
+      (if (seq confirmed-hard) ; confirmed hard violations halt execution
+        (do
+          (doseq [v confirmed-hard]
+            (swap! violations-atom conj {:type :hard/confirmed :where k :position (first v)}))
+          sh/bottom)
+        (:result rules)))))

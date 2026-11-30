@@ -60,17 +60,17 @@ arity of the function
 Some functions in Clojure accept any number of arguments. As we cannot create
 infinite entries, there must be a way to abstract them.
 
-1. :all - every argument
-   ex: (str "a" nil nil nil "B"). Every position of str is soft:
-   :soft :all
-   ex2: (< 1 2 nil). With 3 or more arguments, < is not inlined, and
-   every position is hard: :hard :all
+Every category (:hard, :soft, :neutral) is always a set. A set holds only
+numbers (fixed positions), :last and {:from NUMBER}.
 
-2. {:from NUMBER} - position NUMBER and every later one (inclusive)
+1. {:from NUMBER} - position NUMBER and every later one (inclusive)
    ex: (conj nil :foo). conj is soft at 0 and neutral from 1:
    :soft #{0} :neutral #{{:from 1}}
+   we use from to indicate all arguments as well
+   ex: (str "a" nil nil nil "B"). Every position of str is soft:
+   :soft #{{:from 0}}
 
-3. :last - the last position of the call
+2. :last - the last position of the call
    ex: (reduce + nil). The collection is always the last argument, but
    reduce accpets an init, and the coll moves itself from position 1 to 2, thus
-   :soft :last
+   :soft #{:last}

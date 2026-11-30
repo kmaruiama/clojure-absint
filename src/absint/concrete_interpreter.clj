@@ -186,8 +186,6 @@
     (Reflector/getInstanceField instance (str field))))
 
 (defn interpret-method-value
-  "Does not return values per se, but partially applied Reflector methods,
-  valid only for Clojure >= 1.12.0"
   [node]
   (let [c (:class node)
         method (:method node)

@@ -5,6 +5,8 @@
 
 (declare interpret)
 
+(def global-hits (atom []))
+
 (defrecord LetFnPlace [place])
 
 (defn abstract
@@ -168,7 +170,8 @@
                         (indicate-exprs (children node-map node :args))
                         context)]
     (cond (sh/bottom? args) sh/bottom
-          (or (sh/absint-nil? f) (sh/bottom? f)) sh/bottom)))
+          (or (sh/absint-nil? f) (sh/bottom? f)) sh/bottom
+          (f args))))
 
 ; good candidate for a future analysis:
 ; missing members of target for host-interop
