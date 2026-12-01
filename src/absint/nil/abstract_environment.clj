@@ -178,39 +178,50 @@
    :clojure.core/ex-info
      {:hard #{}, :soft #{1}, :neutral #{0 2}, :returns sh/absint-not-nil}})
 
-; we could just transform from and last in plain numbers based on (count args)
 (defn filter-for
-  "Compose the args we're interested in based on the rule vector"
+  "Compose the args we're interested in based on the rule set"
   [rules args]
   (let [args-length (count args)
-        indexed-args (vec (map-indexed vector args))
-        last-arg (when (contains? rules :last)
-                   (filterv #(= (nth % 0) (- args-length 1)) indexed-args))
-        from (when-let [n (some #(:from %) rules)]
-               (filterv #(> (nth % 0) n) indexed-args))
-        numbers (filterv #(contains? rules (nth % 0)) indexed-args)]
-    (vec (distinct (concat from last-arg numbers)))))
+        indexed-args (map-indexed vector args)
+        last-arg (when (contains? rules :last) [(dec args-length)])
+        from (when-let [n (some :from rules)] (range (inc n) args-length))
+        numbers (filter number? rules)
+        wanted (set (concat last-arg from numbers))]
+    (filterv #(contains? wanted (nth % 0)) indexed-args)))
 
-
-(defn make-look-up
-  "Returns a closure over the var provided by the user and the atom he wants
-  to push the scan to"
-  [var violations-atom]
+; todo: arities, hofs, functions behaviorally dependent on arg position
+(defn- abstract-fn-for
+  [k violations-atom]
   (fn [args]
-    (let [k (keyword (symbol var))
-          rules (get abstract-environment k)
+    (let [rules (get abstract-environment k)
           args-hard (filter-for (:hard rules) args)
           args-soft (filter-for (:soft rules) args)
           confirmed-hard (filterv #(= sh/absint-nil (second %)) args-hard)
           maybe-hard (filterv #(= sh/top (second %)) args-hard)
-          confirmed-soft (filterv #(= sh/absint-nil (second %)) args-soft)]
-      (doseq [v confirmed-soft]
-        (swap! violations-atom conj {:type :nil-punning :where k :position (first v)}))
-      (doseq [v maybe-hard]
-        (swap! violations-atom conj {:type :hard/maybe :where k :position (first v)}))
-      (if (seq confirmed-hard) ; confirmed hard violations halt execution
+          confirmed-soft (filterv #(= sh/absint-nil (second %)) args-soft)
+          result-if-correct (if-let [same (get-in rules [:returns :same-as])]
+                              (nth args same)
+                              (:returns rules))]
+      (if (nil? rules)
+        sh/top
         (do
-          (doseq [v confirmed-hard]
-            (swap! violations-atom conj {:type :hard/confirmed :where k :position (first v)}))
-          sh/bottom)
-        (:result rules)))))
+      (doseq [v confirmed-soft]
+        (swap! violations-atom conj
+          {:type :nil-punning, :where k, :position (first v)}))
+      (doseq [v maybe-hard]
+        (swap! violations-atom conj
+          {:type :hard/maybe, :where k, :position (first v)}))
+      (if (seq confirmed-hard) ; confirmed hard violations halt execution
+        (do (doseq [v confirmed-hard]
+              (swap! violations-atom conj
+                {:type :hard/confirmed, :where k, :position (first v)}))
+            sh/bottom)
+        result-if-correct))))))
+
+(defn make-abstract-function
+  "Returns a closure over the var provided by the user and the atom he wants
+  to push the scan to"
+  ([var violations-atom]
+   (abstract-fn-for (keyword (symbol var)) violations-atom))
+  ([class method violations-atom]
+   (abstract-fn-for (keyword (.getName class) (name method)) violations-atom)))

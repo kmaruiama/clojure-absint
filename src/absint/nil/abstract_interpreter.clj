@@ -41,10 +41,9 @@
   [node-map node context]
   (let [args (interpret node-map
                         (indicate-exprs (children node-map node :args))
-                        context)]
-    (if (sh/bottom? args)
-      sh/bottom
-      (ae/look-up (:class node) (:method node) args))))
+                        context)
+        f (ae/make-abstract-function (:class node) (:method node) global-hits)]
+    (if (sh/bottom? args) sh/bottom (f args))))
 
 (defn interpret-quote
   [node-map node context]
@@ -160,19 +159,22 @@
           ; todo: instance-call table
           :else sh/top)))
 
-; the best approach to solve this indirection is to return a closure
-; todo: finish
+; todo: increase precision for other ops besides var
 (defn interpret-invoke
   [node-map node context]
   (let [fn-node (children node-map node :fn)
-        f (interpret node-map fn-node context)
+        var? (= :var (:op fn-node))
+        f (if var?
+            (ae/make-abstract-function (:var fn-node) global-hits)
+            (interpret node-map fn-node context))
         args (interpret node-map
                         (indicate-exprs (children node-map node :args))
                         context)]
     (cond (sh/bottom? args) sh/bottom
-          (or (sh/absint-nil? f) (sh/bottom? f)) sh/bottom
-          (f args))))
-
+          var? (if f (f args) sh/top)
+          (sh/bottom? f) sh/bottom
+          (sh/absint-nil? f) sh/bottom
+          :else sh/top)))
 ; good candidate for a future analysis:
 ; missing members of target for host-interop
 ; i.e. what if the method or the field is missing from the target class
@@ -210,17 +212,30 @@
             sh/absint-not-nil
           :else sh/top)))
 
-(defn interpret-method-value [] sh/absint-not-nil)
+(defn interpret-method-value
+  "Guaranteed not to be nil by the compiler"
+  [] sh/absint-not-nil)
 
-(defn interpret-import [] sh/top)
+(defn interpret-import
+  "Value unused by this domain"
+  [] sh/top)
 
 (defn interpret-throw
   [node-map node context]
   (interpret node-map (children node-map node :exception) context)
   sh/bottom)
 
-; todo: evaluate
-(defn interpret-var [node-map node context])
+
+(defn interpret-var
+  [node]
+  (if-let [b (ae/make-abstract-function (:var node) global-hits)]
+    b
+    sh/top))
+
+(defn interpret-the-var
+  "Guaranteed not to be nil by the compiler"
+  []
+  sh/absint-not-nil)
 
 (defn interpret
   [node-map node context]
@@ -247,6 +262,8 @@
       :let (interpret-let node-map node context)
       :do (interpret-do node-map node context)
       :throw (interpret-throw node-map node context)
+      :var (interpret-var node)
+      :the-var (interpret-the-var)
       ; :invoke (interpret-invoke node-map node context)
       ; :var (interpret-var node-map node context)
       (throw (ex-info (str "unidentified operator key (:op) " op)
