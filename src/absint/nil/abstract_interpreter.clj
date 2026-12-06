@@ -1,7 +1,8 @@
 (ns absint.nil.abstract-interpreter
   (:require [absint.domain-maps :as ast-fields]
             [absint.nil.abstract-environment :as ae]
-            [absint.nil.shared :as sh]))
+            [absint.nil.shared :as sh])
+  (:import (clojure.lang RT)))
 
 (declare interpret)
 
@@ -149,11 +150,12 @@
   [node-map node context]
   (let [instance
           (interpret node-map (children node-map node :instance) context)]
-    (cond (contains? #{sh/absint-nil sh/bottom} instance) sh/bottom
+    (cond (sh/bottom? instance) sh/bottom
           (sh/bottom? (interpret node-map
                                  (indicate-exprs (children node-map node :args))
                                  context))
             sh/bottom
+          (sh/absint-nil? instance) sh/bottom
           ; todo: instance-call table
           :else sh/top)))
 
@@ -164,15 +166,17 @@
         var? (= :var (:op fn-node))
         f (if var?
             (ae/make-abstract-function (:var fn-node) (:hits context))
-            (interpret node-map fn-node context))
-        args (interpret node-map
-                        (indicate-exprs (children node-map node :args))
-                        context)]
-    (cond (sh/bottom? args) sh/bottom
-          var? (if f (f args) sh/top)
-          (sh/bottom? f) sh/bottom
-          (sh/absint-nil? f) sh/bottom
-          :else sh/top)))
+            (interpret node-map fn-node context))]
+    (if (sh/bottom? f)
+      sh/bottom
+      (let [args (interpret node-map
+                            (indicate-exprs (children node-map node :args))
+                            context)]
+        (cond (sh/bottom? args) sh/bottom
+              var? (f args)
+              (sh/absint-nil? f) sh/bottom
+              :else sh/top)))))
+
 ; good candidate for a future analysis:
 ; missing members of target for host-interop
 ; i.e. what if the method or the field is missing from the target class
@@ -234,6 +238,59 @@
   []
   sh/absint-not-nil)
 
+(defn interpret-keyword-invoke
+  [node-map node context]
+  (let [args (interpret node-map
+                        (indicate-exprs [(children node-map node :target)
+                                         (children node-map node :keyword)])
+                        context)
+        get-fn (ae/make-abstract-function RT 'get (:hits context))]
+    (if (sh/bottom? args) sh/bottom (get-fn args))))
+
+(defn interpret-instance?
+  [node-map node context]
+  (if (sh/bottom? (interpret node-map (children node-map node :target) context))
+    sh/bottom
+    sh/absint-not-nil))
+
+(defn interpret-case
+  [node-map node context]
+  (if (sh/bottom? (interpret node-map (children node-map node :test) context))
+    sh/bottom
+    (reduce sh/join
+      sh/bottom
+      (conj (mapv #(interpret node-map % context)
+              (children node-map node :thens))
+            (interpret node-map (children node-map node :default) context)))))
+
+(defn interpret-case-then
+  [node-map node context]
+  (interpret node-map (children node-map node :then) context))
+
+(defn interpret-try
+  "Bottom doesn't say what was thrown (for now), so we interpret all the catches
+  and join that with the interpretation of the body. Big precision loss (for
+  now)"
+  [node-map node context]
+  (let [body (interpret node-map (children node-map node :body) context)
+        catches (mapv #(interpret node-map % context)
+                  (children node-map node :catches))
+        finally-node (children node-map node :finally)]
+    (if (and finally-node
+             (sh/bottom? (interpret node-map finally-node context)))
+      sh/bottom
+      (reduce sh/join body catches))))
+
+(defn interpret-catch
+  "Interprets the catch body with the caught exception bound, which is never
+  nil"
+  [node-map node context]
+  (interpret node-map
+             (children node-map node :body)
+             (assoc-in context
+               [:ctx-values (:name (children node-map node :local))]
+               sh/absint-not-nil)))
+
 (defn interpret
   [node-map node context]
   (let [op (:op node)]
@@ -261,7 +318,13 @@
       :throw (interpret-throw node-map node context)
       :var (interpret-var node)
       :the-var (interpret-the-var)
-      ; :invoke (interpret-invoke node-map node context)
+      (:invoke :prim-invoke) (interpret-invoke node-map node context)
+      :keyword-invoke (interpret-keyword-invoke node-map node context)
+      :instance? (interpret-instance? node-map node context)
+      :case (interpret-case node-map node context)
+      :case-then (interpret-case-then node-map node context)
+      :try (interpret-try node-map node context)
+      :catch (interpret-catch node-map node context)
       ; :var (interpret-var node-map node context)
       (throw (ex-info (str "unidentified operator key (:op) " op)
                       {:interpreter/error true, :op op})))))
