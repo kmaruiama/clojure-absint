@@ -325,6 +325,8 @@
                [:ctx-values (:name (children node-map node :local))]
                sh/absint-not-nil)))
 
+(defrecord Function [params body fixed-arity variadic loop-id])
+
 (defn interpret
   [node-map node context]
   (let [op (:op node)]
@@ -361,6 +363,8 @@
       :case-then (interpret-case-then node-map node context)
       :try (interpret-try node-map node context)
       :catch (interpret-catch node-map node context)
+      ; TODO: read shiver's paper
+      ; :fn (interpret-fn node-map node context)
       ; :var (interpret-var node-map node context)
       (throw (ex-info (str "unidentified operator key (:op) " op)
                       {:interpreter/error true, :op op})))))

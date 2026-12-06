@@ -80,6 +80,29 @@
           ['(let [x (if (< 1 2) nil 1)] (inc x)) sh/absint-not-nil
            [[:hard/maybe :clojure.lang.Numbers/inc 0]]]]))
 
+; DEPENDS ON [leaves hits]
+(deftest arities
+  (check [['(str) sh/absint-not-nil]
+          ['(str "a" nil) sh/absint-not-nil
+           [[:nil-punning :clojure.core/str 1]]] ['(= nil) sh/absint-not-nil]
+          ['(+ nil) sh/absint-nil] ['(conj nil) sh/absint-nil]
+          ['(merge nil) sh/absint-nil] ['(merge {:a 1}) sh/top]
+          ['(into) sh/absint-not-nil] ['(into [] [1]) sh/absint-not-nil]
+          ['(into nil [1]) sh/top [[:nil-punning :clojure.core/into 0]]]
+          ['(keyword nil) sh/absint-nil] ['(keyword "a") sh/top]
+          ['(dissoc nil :a) sh/absint-nil
+           [[:nil-punning :clojure.core/dissoc 0]]]
+          ['(format nil) sh/bottom [[:hard/confirmed :clojure.core/format 0]]]
+          ['(identity) sh/top]]))
+
+; DEPENDS ON [leaves bottom-propagates hits]
+(deftest evaluation-order
+  (check [['((throw (Exception. "f")) (+ 1 nil)) sh/bottom]
+          ['(let [f nil] (f (+ 1 nil))) sh/bottom
+           [[:hard/confirmed :clojure.lang.Numbers/add 1]]]
+          ['(let [^String s nil] (.substring s (+ 1 nil))) sh/bottom
+           [[:hard/confirmed :clojure.lang.Numbers/add 1]]]]))
+
 ; DEPENDS ON [leaves bottom-propagates branches-and-locals hits]
 (deftest loops
   (check
@@ -131,5 +154,7 @@
   (branches-and-locals)
   (nil-targets)
   (hits)
+  (arities)
+  (evaluation-order)
   (complex-forms-against-eval)
   (loops))

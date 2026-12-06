@@ -72,5 +72,5 @@ numbers (fixed positions), :last and {:from NUMBER}.
 
 2. :last - the last position of the call
    ex: (reduce + nil). The collection is always the last argument, but
-   reduce accpets an init, and the coll moves itself from position 1 to 2, thus
+   reduce accepts an init, and the coll moves itself from position 1 to 2, thus
    :soft #{:last}
