@@ -5,10 +5,6 @@
 
 (declare interpret)
 
-(def global-hits (atom []))
-
-(defrecord LetFnPlace [place])
-
 (defn abstract
   "Takes a concrete value and returns the most precise abstract value for it in
   the domain (either nil or not nil in this case)"
@@ -42,7 +38,9 @@
   (let [args (interpret node-map
                         (indicate-exprs (children node-map node :args))
                         context)
-        f (ae/make-abstract-function (:class node) (:method node) global-hits)]
+        f (ae/make-abstract-function (:class node)
+                                     (:method node)
+                                     (:hits context))]
     (if (sh/bottom? args) sh/bottom (f args))))
 
 (defn interpret-quote
@@ -76,13 +74,13 @@
               (interpret node-map (children node-map current :init) cur-ctx)]
         (if (sh/bottom? current-init)
           sh/bottom
-          (recur (rest content)
-                 (conj cur-ctx {(:name current) current-init})))))))
+          (recur
+            (rest content)
+            (assoc-in cur-ctx [:ctx-values (:name current)] current-init)))))))
 
 (defn interpret-local
   [node context]
-  (let [value (get context (:name node))]
-    (if (instance? LetFnPlace value) (deref (:place value)) value)))
+  (get-in context [:ctx-values (:name node)]))
 
 (defn interpret-if
   "First we check if the test condition throws (:if does as well).
@@ -165,7 +163,7 @@
   (let [fn-node (children node-map node :fn)
         var? (= :var (:op fn-node))
         f (if var?
-            (ae/make-abstract-function (:var fn-node) global-hits)
+            (ae/make-abstract-function (:var fn-node) (:hits context))
             (interpret node-map fn-node context))
         args (interpret node-map
                         (indicate-exprs (children node-map node :args))
@@ -214,11 +212,10 @@
 
 (defn interpret-method-value
   "Guaranteed not to be nil by the compiler"
-  [] sh/absint-not-nil)
+  []
+  sh/absint-not-nil)
 
-(defn interpret-import
-  "Value unused by this domain"
-  [] sh/top)
+(defn interpret-import "Value unused by this domain" [] sh/top)
 
 (defn interpret-throw
   [node-map node context]
@@ -228,8 +225,8 @@
 
 (defn interpret-var
   [node]
-  (if-let [b (ae/make-abstract-function (:var node) global-hits)]
-    b
+  (if (contains? ae/abstract-environment (keyword (symbol (:var node))))
+    sh/absint-not-nil
     sh/top))
 
 (defn interpret-the-var

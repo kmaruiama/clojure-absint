@@ -3,7 +3,6 @@
   (:require [clojure.test :refer :all]
             [clojure.set :as s]
             [absint.nil.abstract-interpreter :as absi]
-            [absint.nil.abstract-environment :as ae]
             [absint.nil.shared :as sh]
             [absint.prepare-interpretation :as prei]))
 
@@ -11,12 +10,12 @@
   "Returns the abstract value of the form and the hits it left behind,
   each hit as [type where position]"
   [code]
-  (reset! ae/global-hits [])
   (let [nodes (prei/form-to-cleansed-list code)
+        context {:ctx-values {}, :recurs nil, :hits (atom [])}
         value (absi/interpret (prei/index-by-parent-and-role nodes)
                               (first nodes)
-                              {})]
-    [value (mapv (juxt :type :where :position) @ae/global-hits)]))
+                              context)]
+    [value (mapv (juxt :type :where :position) @(:hits context))]))
 
 (defn check
   "Each case is [form expected-value expected-hits], hits default to []"
@@ -71,12 +70,15 @@
 
 ; DEPENDS ON [leaves branches-and-locals]
 (deftest hits
-  (check [['(+ 1 nil) sh/bottom [[:hard :clojure.lang.Numbers/add 1]]]
+  (check [['(+ 1 nil) sh/bottom [[:hard/confirmed :clojure.lang.Numbers/add 1]]]
           ['(+ nil nil) sh/bottom
-           [[:hard :clojure.lang.Numbers/add 0]
-            [:hard :clojure.lang.Numbers/add 1]]]
-          ['(count nil) sh/absint-not-nil [[:soft :clojure.lang.RT/count 0]]]
-          ['(get nil :a) sh/top [[:soft :clojure.lang.RT/get 0]]]]))
+           [[:hard/confirmed :clojure.lang.Numbers/add 0]
+            [:hard/confirmed :clojure.lang.Numbers/add 1]]]
+          ['(count nil) sh/absint-not-nil
+           [[:nil-punning :clojure.lang.RT/count 0]]]
+          ['(get nil :a) sh/top [[:nil-punning :clojure.lang.RT/get 0]]]
+          ['(let [x (if (< 1 2) nil 1)] (inc x)) sh/absint-not-nil
+           [[:hard/maybe :clojure.lang.Numbers/inc 0]]]]))
 
 ; DEPENDS ON [leaves bottom-propagates branches-and-locals nil-targets hits]
 (deftest complex-forms-against-eval

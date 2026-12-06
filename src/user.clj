@@ -1,5 +1,6 @@
 (ns user
   (:require [absint.concrete-interpreter :as coni]
+            [absint.nil.abstract-interpreter :as absi]
             [absint.prepare-interpretation :as prei]
             [absint.helpers.tree-printer :as tp]))
 
@@ -21,11 +22,19 @@
         parent-child-lookup (prei/index-by-parent-and-role nodes)]
     (coni/interpret parent-child-lookup root {})))
 
-; (defn abs-interpret
-;   "interprets a single s-expr abstractly
-;   [MISSING EXAMPLE GOES HERE]"
-;   [code]
-;   (let [nodes (prei/form-to-cleansed-list code)
-;         root (nth nodes 0)
-;         parent-child-lookup (prei/index-by-parent-and-role nodes)]
-;    (absi/interpret parent-child-lookup root {})))
+(defn abs-interpret
+  "Interprets a single s-expr abstractly, returning its abstract value and the
+  hits raised along the way
+  Example:
+  (abs-interpret '(let [a nil] (+ 1 a)))
+  => {:value #{},
+      :hits [{:type :hard/confirmed,
+              :where :clojure.lang.Numbers/add,
+              :position 1}]}"
+  [code]
+  (let [nodes (prei/form-to-cleansed-list code)
+        root (nth nodes 0)
+        parent-child-lookup (prei/index-by-parent-and-role nodes)
+        context {:ctx-values {}, :recurs nil, :hits (atom [])}]
+    {:value (absi/interpret parent-child-lookup root context),
+     :hits (deref (:hits context))}))
