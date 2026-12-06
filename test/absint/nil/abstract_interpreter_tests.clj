@@ -80,6 +80,38 @@
           ['(let [x (if (< 1 2) nil 1)] (inc x)) sh/absint-not-nil
            [[:hard/maybe :clojure.lang.Numbers/inc 0]]]]))
 
+; DEPENDS ON [leaves bottom-propagates branches-and-locals hits]
+(deftest loops
+  (check
+    [['(loop [i 0] (if (< i 3) (recur (inc i)) i)) sh/absint-not-nil]
+     ['(loop [x nil] (if (< 1 2) (recur 1) x)) sh/top]
+     ['(loop
+        [x 0 acc nil]
+        (if
+         (= x 0)
+         (recur 1 [])
+         (if (= x 1) (recur 2 (conj acc x)) (if (= x 2) (recur 3 nil) acc))))
+      sh/top]
+     ['(let [y nil] (loop [x 1] (if (< 1 2) (recur 2) y))) sh/absint-nil]
+     ['(loop [x nil] (loop [y x] (if (< 1 2) (recur 1) y))) sh/top]
+     ['(loop [a (throw (Exception. "boom"))] a) sh/bottom]
+     ; the first pass's :hard/confirmed is discarded, only the last pass
+     ; reports
+     ['(loop [x nil] (if (< 1 2) (recur 1) (inc x))) sh/absint-not-nil
+      [[:hard/maybe :clojure.lang.Numbers/inc 0]]]
+     ['(loop [x 1 y nil] (if (< 1 2) (recur y x) (+ x 1))) sh/absint-not-nil
+      [[:hard/maybe :clojure.lang.Numbers/add 0]]]])
+  (check-against-eval
+    '[(loop [i 0] (if (< i 3) (recur (inc i)) i))
+      (loop [x nil i 0] (if (< i 2) (recur i (inc i)) x))
+      (loop [m nil i 0] (if (< i 3) (recur (assoc m :a i) (inc i)) (count m)))
+      (loop
+       [x 0 acc nil]
+       (if
+        (= x 0)
+        (recur 1 [])
+        (if (= x 1) (recur 2 (conj acc x)) (if (= x 2) (recur 3 nil) acc))))]))
+
 ; DEPENDS ON [leaves bottom-propagates branches-and-locals nil-targets hits]
 (deftest complex-forms-against-eval
   (check-against-eval
@@ -99,4 +131,5 @@
   (branches-and-locals)
   (nil-targets)
   (hits)
-  (complex-forms-against-eval))
+  (complex-forms-against-eval)
+  (loops))

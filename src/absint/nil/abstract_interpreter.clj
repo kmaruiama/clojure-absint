@@ -238,6 +238,40 @@
   []
   sh/absint-not-nil)
 
+(defn interpret-recur
+  "always returns bottom. Updates the recurs atom if the arguments are
+  not bottom (which is the way we track recurs)"
+  [node-map node context]
+  (let [args (as-> (children node-map node :exprs) exprs
+               (indicate-exprs exprs)
+               (interpret node-map exprs context))]
+    (when (not (sh/bottom? args)) (swap! (:recurs context) conj args))
+    sh/bottom))
+
+(defn interpret-loop
+  "Finds the loop's least fixpoint using Kleene's iteration"
+  [node-map node context]
+  (let [bindings (children node-map node :bindings)
+        names (mapv :name bindings)
+        initial-context
+          (interpret node-map (indicate-bindings bindings) context)]
+    (if (sh/bottom? initial-context)
+      sh/bottom
+      (loop [values (mapv (:ctx-values initial-context) names)]
+        (let [pass {:ctx-values (merge (:ctx-values initial-context)
+                                       (zipmap names values)),
+                    :recurs (atom []),
+                    :hits (atom [])}
+              ; statefully updates recurs and hits
+              result (interpret node-map (children node-map node :body) pass)
+              ; joins the current abstract value of a given loop binding
+              ; with the new one
+              next-values
+                (reduce #(mapv sh/join %1 %2) values (deref (:recurs pass)))]
+          (if (= next-values values)
+            (do (swap! (:hits context) into (deref (:hits pass))) result)
+            (recur next-values)))))))
+
 (defn interpret-keyword-invoke
   [node-map node context]
   (let [args (interpret node-map
@@ -320,6 +354,8 @@
       :the-var (interpret-the-var)
       (:invoke :prim-invoke) (interpret-invoke node-map node context)
       :keyword-invoke (interpret-keyword-invoke node-map node context)
+      :loop (interpret-loop node-map node context)
+      :recur (interpret-recur node-map node context)
       :instance? (interpret-instance? node-map node context)
       :case (interpret-case node-map node context)
       :case-then (interpret-case-then node-map node context)
