@@ -367,15 +367,15 @@
               arities))))
 
 ; todo: hofs
-(defn- abstract-fn-for
+(defn abstract-fn-for
   [k violations-atom]
   (fn [args]
     (let [rules (rules-for k args)
           args-hard (filter-for (:hard rules) args)
           args-soft (filter-for (:soft rules) args)
-          confirmed-hard (filterv #(= sh/absint-nil (second %)) args-hard)
-          maybe-hard (filterv #(= sh/top (second %)) args-hard)
-          confirmed-soft (filterv #(= sh/absint-nil (second %)) args-soft)
+          confirmed-hard (filterv #(sh/absint-nil? (second %)) args-hard)
+          maybe-hard (filterv #(sh/could-be-nil? (second %)) args-hard)
+          confirmed-soft (filterv #(sh/absint-nil? (second %)) args-soft)
           result-if-correct (:returns rules)]
       (if (nil? rules)
         sh/top

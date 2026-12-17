@@ -16,10 +16,20 @@
 
 (defn indicate-bindings [b] {:op :CUSTOM/bindings, :content b})
 
+(defn update-hits!
+  [context hit-type where]
+  (swap! (:hits context)
+         conj
+         {:type hit-type, :where where}))
+
 (defn children
   [node-map father children-op]
-  (let [xs (get node-map [(:id father) children-op])]
+  (let [xs (get (:by-parent node-map) [(:id father) children-op])]
     (if (contains? ast-fields/vector-roles children-op) xs (first xs))))
+
+(defn by-id
+  [node-map id]
+  (get-in node-map [:by-id id]))
 
 (defn interpret-exprs
   "Checks if any expression throws upon being evaluated; otherwise,
@@ -159,23 +169,80 @@
           ; todo: instance-call table
           :else sh/top)))
 
-; todo: increase precision for other ops besides var
+(defn interpret-user-defined-fn
+  [node-map node context args]
+    (let [methods (children node-map node :methods)
+          number-of-args (count args)
+          selected-method (first (filter #(= number-of-args
+                                   (:fixed-arity %))
+                               methods))]
+      (if (nil? selected-method)
+        sh/bottom
+        (interpret node-map
+                   (children node-map selected-method :body)
+                   (-> context
+                       (assoc :recurs (atom []))
+                       (assoc :ctx-values
+                              (merge (:ctx-values context)
+                                     (as-> (children node-map
+                                                     selected-method
+                                                     :params) p
+                                           (mapv :name p)
+                                           (zipmap p args)))))))))
+
+(defn interpret-first-class-function
+  [node-map context superposition args]
+  (loop [to-be-eval (vec superposition)
+         join-of-all-possible-values-of-f-invoked #{}]
+    (if (empty? to-be-eval)
+      join-of-all-possible-values-of-f-invoked
+      (cond
+        (= :nil (first to-be-eval))
+        (recur (rest to-be-eval)
+               (sh/join sh/bottom
+                        join-of-all-possible-values-of-f-invoked))
+        (= :not-nil (first to-be-eval))
+        (recur (rest to-be-eval)
+                    (sh/join sh/top
+                             join-of-all-possible-values-of-f-invoked))
+        (uuid? (first to-be-eval))
+        (recur (rest to-be-eval)
+               (sh/join (interpret-user-defined-fn node-map
+                                                   (by-id node-map
+                                                          (first to-be-eval))
+                                                   context
+                                                   args)
+                        join-of-all-possible-values-of-f-invoked))))))
+
+(defn update-hits-by-superposition!
+  [superposition fn-node context]
+  (cond (sh/absint-nil? superposition)
+        (update-hits! context :hard/confirmed (:id fn-node))
+        (sh/could-be-nil? superposition)
+        (update-hits! context :hard/maybe (:id fn-node))))
+
 (defn interpret-invoke
   [node-map node context]
   (let [fn-node (children node-map node :fn)
-        var? (= :var (:op fn-node))
-        f (if var?
-            (ae/make-abstract-function (:var fn-node) (:hits context))
-            (interpret node-map fn-node context))]
-    (if (sh/bottom? f)
+        superposition (if (sh/is-var? fn-node)
+                        (ae/make-abstract-function (:var fn-node) (:hits context))
+                        (interpret node-map fn-node context))]
+    (if (sh/bottom? superposition)
       sh/bottom
       (let [args (interpret node-map
                             (indicate-exprs (children node-map node :args))
                             context)]
-        (cond (sh/bottom? args) sh/bottom
-              var? (f args)
-              (sh/absint-nil? f) sh/bottom
-              :else sh/top)))))
+      (cond
+        (sh/bottom? args) sh/bottom
+        (sh/is-var? fn-node) (superposition args)
+        (set? superposition) (do
+                               (update-hits-by-superposition! superposition
+                                                              fn-node
+                                                              context)
+                               (interpret-first-class-function node-map
+                                                             context
+                                                             superposition
+                                                             args)))))))
 
 ; good candidate for a future analysis:
 ; missing members of target for host-interop
@@ -258,10 +325,11 @@
     (if (sh/bottom? initial-context)
       sh/bottom
       (loop [values (mapv (:ctx-values initial-context) names)]
-        (let [pass {:ctx-values (merge (:ctx-values initial-context)
-                                       (zipmap names values)),
-                    :recurs (atom []),
-                    :hits (atom [])}
+        (let [pass (-> context
+                       (assoc :ctx-values (merge (:ctx-values initial-context)
+                                                    (zipmap names values)))
+                       (assoc :recurs (atom []))
+                       (assoc :hits (atom [])))
               ; statefully updates recurs and hits
               result (interpret node-map (children node-map node :body) pass)
               ; joins the current abstract value of a given loop binding
@@ -325,7 +393,8 @@
                [:ctx-values (:name (children node-map node :local))]
                sh/absint-not-nil)))
 
-(defrecord Function [params body fixed-arity variadic loop-id])
+(defn interpret-fn [node]
+  #{(:id node)})
 
 (defn interpret
   [node-map node context]
@@ -363,8 +432,7 @@
       :case-then (interpret-case-then node-map node context)
       :try (interpret-try node-map node context)
       :catch (interpret-catch node-map node context)
-      ; TODO: read shiver's paper
-      ; :fn (interpret-fn node-map node context)
+      :fn (interpret-fn node)
       ; :var (interpret-var node-map node context)
       (throw (ex-info (str "unidentified operator key (:op) " op)
                       {:interpreter/error true, :op op})))))

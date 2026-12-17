@@ -1,6 +1,5 @@
-(ns absint.nil.abstract-interpreter-tests
-  " @llm "
-  (:require [clojure.test :refer :all]
+(ns absint.nil.abstract-interpreter-test
+  (:require [clojure.test :refer [deftest is testing]]
             [clojure.set :as s]
             [absint.nil.abstract-interpreter :as absi]
             [absint.nil.shared :as sh]
@@ -12,7 +11,9 @@
   [code]
   (let [nodes (prei/form-to-cleansed-list code)
         context {:ctx-values {}, :recurs nil, :hits (atom [])}
-        value (absi/interpret (prei/index-by-parent-and-role nodes)
+        lookup {:by-parent (prei/index-by-parent-and-role nodes)
+                :by-id (prei/index-by-id nodes)}
+        value (absi/interpret lookup
                               (first nodes)
                               context)]
     [value (mapv (juxt :type :where :position) @(:hits context))]))
@@ -147,7 +148,7 @@
       (let [s nil] (if s (.length s) 0)) (let [a nil] {:k (if a a :default)})
       (.length (String. "abc")) (Math/abs (count nil))]))
 
-(defn test-ns-hook
+(defn run-tests
   []
   (leaves)
   (bottom-propagates)

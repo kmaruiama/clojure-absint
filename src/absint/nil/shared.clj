@@ -1,12 +1,6 @@
 (ns absint.nil.shared
   (:require [clojure.set :as s]))
 
-(def soft-question ". Are you sure you wanted to do this?")
-
-(def hard-nil-affirmation ". It's gonna blow!")
-
-(def hard-top-affirmation ". It may blow!")
-
 (def primitive-set
   #{Long/TYPE Integer/TYPE Double/TYPE Boolean/TYPE Character/TYPE Byte/TYPE
     Short/TYPE Float/TYPE})
@@ -25,10 +19,22 @@
 
 (defn absint-nil? [n] (= n absint-nil))
 
-(defn top? [v] (= v top))
+(defn absint-not-nil? [n] (= n absint-not-nil))
 
 (defn is-var? [f] (= (:op f) :var))
 
 (defn join [a b] (s/union a b))
 
 (defn meet [a b] (s/intersection a b))
+
+(defn anything-not-nil?
+  [n]
+  (-> n
+      (s/difference #{:nil})
+      (count)
+      (not= 0)))
+
+(defn could-be-nil?
+  [n]
+  (and (contains? n :nil)
+       (anything-not-nil? n)))

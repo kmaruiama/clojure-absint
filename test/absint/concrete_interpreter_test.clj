@@ -1,4 +1,4 @@
-(ns absint.concrete-interpreter-tests
+(ns absint.concrete-interpreter-test
   " @llm "
   (:require [clojure.test :refer :all]
             [absint.concrete-interpreter :as coni]

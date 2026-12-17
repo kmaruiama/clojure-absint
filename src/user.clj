@@ -34,7 +34,8 @@
   [code]
   (let [nodes (prei/form-to-cleansed-list code)
         root (nth nodes 0)
-        parent-child-lookup (prei/index-by-parent-and-role nodes)
+        lookup {:by-parent (prei/index-by-parent-and-role nodes)
+                :by-id (prei/index-by-id nodes)}
         context {:ctx-values {}, :recurs nil, :hits (atom [])}]
-    {:value (absi/interpret parent-child-lookup root context),
+    {:value (absi/interpret lookup root context),
      :hits (deref (:hits context))}))

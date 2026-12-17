@@ -70,3 +70,7 @@
   (let [unsorted (group-by (juxt :parent :my-role) nodes)
         sorted (update-vals unsorted #(sort-by :my-position %))]
     sorted))
+
+(defn index-by-id
+  [nodes]
+  (reduce #(assoc %1 (:id %2) %2) {} nodes))
